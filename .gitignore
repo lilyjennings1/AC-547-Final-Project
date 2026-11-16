@@ -1,6 +1,5 @@
 __pycache__/
 .pytest_cache/
-*.pyc
-.env
-# Large raw downloads are re-creatable with `python -m src.fetch_filings`
-data/raw/
+# Big downloads. Anyone can re-create them by running 01_download_10ks.py
+data/10k/
+
