@@ -161,4 +161,3 @@ scatter_chart("posts", "ad_expense", "Instagram posts per year (log scale)", "Ad
               "Posts and advertising spending", "chart5_posts_vs_advertising.png", log=True)
 scatter_chart("posts", "net_margin", "Instagram posts per year", "Net income as % of revenue",
               "Posts and profitability", "chart6_posts_vs_net_margin.png", y_scale=100)
-
