@@ -1,29 +1,25 @@
 """Settings for the project. Change things here, not inside the scripts."""
-import os
 
-# The companies we study: ticker -> (company name, industry)
+# The Instagram accounts we have post data for:
+#   Instagram username -> (stock ticker, name on charts, industry)
+# Note: @hoka is only one Deckers brand (UGG is another), so it stands in for Deckers.
+# Coty and e.l.f. have no post data. To add a company, add a line here and pull its posts.
 COMPANIES = {
-    "NKE":  ("Nike", "athletic"),
-    "LULU": ("Lululemon", "athletic"),
-    "UAA":  ("Under Armour", "athletic"),
-    "DECK": ("Deckers", "athletic"),
-    "ELF":  ("e.l.f. Beauty", "beauty"),
-    "ULTA": ("Ulta Beauty", "beauty"),
-    "EL":   ("Estee Lauder", "beauty"),
-    "COTY": ("Coty", "beauty"),
+    "nike":        ("NKE",  "Nike",               "athletic"),
+    "lululemon":   ("LULU", "Lululemon",          "athletic"),
+    "underarmour": ("UAA",  "Under Armour",       "athletic"),
+    "hoka":        ("DECK", "Deckers (HOKA)",     "athletic"),
+    "ultabeauty":  ("ULTA", "Ulta Beauty",        "beauty"),
+    "esteelauder": ("EL",   "Estee Lauder",       "beauty"),
 }
 
-# Download 10-Ks for fiscal years ending in this year or later
+# Years we compare. 2026 only has January to September of posts, and no full-year
+# financials yet, so it is left out of the comparisons.
 FIRST_YEAR = 2018
+LAST_FULL_YEAR = 2025
 
-# The words we count in every 10-K (lowercase). "creator" also counts "creators".
-SEARCH_WORDS = ["influencer", "creator", "tiktok", "instagram"]
+# Where the files are
+POSTS_FILE = "output/posts.csv"            # from ig_extract.py (one row per post)
+FINANCIALS_FILE = "data/financials.csv"    # from our teammate (see README)
 
-
-def get_user_agent():
-    """The SEC makes downloaders identify themselves. Each person sets this on their own computer."""
-    ua = os.environ.get("SEC_USER_AGENT", "").strip()
-    if not ua:
-        raise SystemExit('Set SEC_USER_AGENT first, for example: $env:SEC_USER_AGENT="AC547 Student Project your.name@email.com"')
-    return ua
 
