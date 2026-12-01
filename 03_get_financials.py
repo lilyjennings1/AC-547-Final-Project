@@ -1,38 +1,43 @@
-"""Step 3: get revenue, operating income and advertising expense from the SEC's XBRL data.
+"""Step 3: get revenue and operating income from Yahoo Finance.
 Run:  python 03_get_financials.py
-Makes: data/financials.csv
+Makes: data/financials.csv and data/ad_expense_to_fill.csv
 
-AFTER running: open data/financials.csv in Excel, check the advertising expense against the notes in
-each 10-K (fix anything wrong or missing), and save it as data/financials_verified.csv.
+Yahoo only goes back about 4 years and does not have advertising expense.
+Advertising expense is typed in by hand from each 10-K (see README, "Advertising expense").
 """
-import pathlib
-
 import pandas as pd
+import yfinance as yf
 
 import config
-import helpers
 
-DATA = pathlib.Path("data")
-DATA.mkdir(exist_ok=True)
-
-session = helpers.make_session()
-ciks = helpers.cik_lookup(session)
-
-tables = []
+rows = []
 for ticker in config.COMPANIES:
-    if ticker not in ciks:
-        print("Ticker not found at the SEC, check it:", ticker)
+    income = yf.Ticker(ticker).income_stmt   # a table with one column per fiscal year
+    if income is None or income.empty:
+        print("No Yahoo Finance data for", ticker)
         continue
-    facts = helpers.sec_get(session, f"https://data.sec.gov/api/xbrl/companyfacts/CIK{ciks[ticker]:010d}.json").json()
 
-    company = None
-    for metric, tags in config.XBRL_TAGS.items():
-        values = helpers.annual_values(facts, tags).rename(columns={"value": metric})
-        if values.empty:
-            print(f"NOTE: no {metric} found for {ticker}. Fill it in by hand from the 10-K.")
-        company = values if company is None else company.merge(values, on="period_end", how="outer")
-    company.insert(0, "ticker", ticker)
-    tables.append(company)
+    for date in income.columns:              # each column is one fiscal year-end date
+        row = {"ticker": ticker, "year": date.year, "period_end": date.date()}
+        for label, name in [("Total Revenue", "revenue"), ("Operating Income", "operating_income")]:
+            if label in income.index and pd.notna(income.loc[label, date]):
+                row[name] = income.loc[label, date] / 1_000_000   # dollars -> $ millions
+            else:
+                row[name] = None
+        rows.append(row)
+    print("got", ticker)
+
+financials = pd.DataFrame(rows).sort_values(["ticker", "year"])
+financials.to_csv("data/financials.csv", index=False)
+
+# An empty table to fill in by hand with advertising expense from the 10-Ks
+to_fill = financials[["ticker", "year"]].copy()
+to_fill["ad_expense_millions"] = ""
+to_fill["where_found"] = ""
+to_fill.to_csv("data/ad_expense_to_fill.csv", index=False)
+
+print(f"Done: {len(financials)} company-years")
+
 
 result = pd.concat(tables, ignore_index=True).sort_values(["ticker", "period_end"])
 result.to_csv(DATA / "financials.csv", index=False)
