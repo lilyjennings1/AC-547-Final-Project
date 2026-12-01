@@ -1,0 +1,7 @@
+﻿period,company,display_name,followers,following,total_posts_all_time,window_start,window_end,posts_in_window,posts_with_hidden_likes,avg_likes,median_likes,avg_comments,median_comments,avg_engagement_rate_pct_current_followers,pulled_at_utc
+2024,nike,Nike,289631958,270,1680,2024-01-01,2024-12-31,142,0,175890.0,93462.0,1148.9,504.0,0.061,2026-12-01 16:17
+2024,lululemon,lululemon,5926360,163,3792,2024-01-01,2024-12-31,144,3,13360.7,7686,178.5,119.0,0.228,2026-12-01 16:17
+2024,underarmour,Under Armour,8122017,955,4630,2024-01-01,2024-12-31,159,0,5601.9,3823,65.5,44,0.07,2026-12-01 16:17
+2024,hoka,HOKA,1542590,356,172,2024-01-01,2024-12-31,15,0,5681.3,1956,56.4,29,0.372,2026-12-01 16:17
+2024,ultabeauty,Ulta Beauty,7695518,2002,9064,2024-01-01,2024-12-31,684,0,2203.5,1338.0,134.0,28.0,0.03,2026-12-01 16:17
+2024,esteelauder,Estée Lauder,4535177,621,6247,2024-01-01,2024-12-31,250,0,3355.4,2195.0,44.9,35.0,0.075,2026-12-01 16:17
