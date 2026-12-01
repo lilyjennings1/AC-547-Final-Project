@@ -21,5 +21,3 @@ LAST_FULL_YEAR = 2025
 # Where the files are
 POSTS_FILE = "output/posts.csv"            # from ig_extract.py (one row per post)
 FINANCIALS_FILE = "data/financials.csv"    # from our teammate (see README)
-
-
