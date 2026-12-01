@@ -1,6 +1,7 @@
 __pycache__/
 .pytest_cache/
-# Big downloads. Anyone can re-create them by running 01_download_10ks.py
-data/10k/
+# The Instagram access token must NEVER be committed
+.env
+
 
 
