@@ -62,5 +62,3 @@ print()
 print(f"Done: {len(table)} company-years ({len(full)} full years, 2026 is partial)")
 print("Full years that have each number:")
 print(full.groupby("name")[["posts", "revenue", "ad_expense", "net_income"]].count())
-
-
