@@ -1,40 +1,43 @@
-"""Step 2: count influencer-related words in each 10-K.
+"""Step 2: count influencer-related words in every 10-K.
 Run:  python 02_count_terms.py
 Makes: data/text_counts.csv
 
-For each filing we count, per 10,000 words, in two parts:
-  strategy = Business + MD&A      (how the company talks about its own plans)
-  risk     = Risk Factors         (social media mentioned as a risk, not a strategy)
+For each 10-K we count the words in config.SEARCH_WORDS, then turn the total into
+"mentions per 10,000 words" so a long 10-K and a short one can be compared fairly.
 """
-import pathlib
-
 import pandas as pd
 
 import config
 import helpers
 
-DATA = pathlib.Path("data")
-filings = pd.read_csv(DATA / "filings.csv")
+filings = pd.read_csv("data/filings.csv")
 
 rows = []
-for _, f in filings.iterrows():
-    with open(f["file"], encoding="utf-8", errors="ignore") as file:
-        parts = helpers.split_10k(helpers.html_to_text(file.read()))
+for _, filing in filings.iterrows():
+    with open(filing["file"], encoding="utf-8", errors="ignore") as f:
+        text = helpers.html_to_text(f.read())
+    total_words = helpers.count_words(text)
 
-    row = {"ticker": f["ticker"], "period_end": f["period_end"]}
-    for part, text in parts.items():  # part is "strategy" or "risk"
-        row[f"words_{part}"] = helpers.words(text)
-        total = 0
-        for term, pattern in config.SEARCH_TERMS.items():
-            rate = helpers.rate_per_10k(text, pattern)
-            row[f"{term}_{part}"] = rate
-            total += rate
-        row[f"{part}_rate"] = total  # all four terms added together
+    row = {
+        "ticker": filing["ticker"],
+        "period_end": filing["period_end"],
+        "year": int(str(filing["period_end"])[:4]),
+        "words": total_words,
+    }
+    mentions = 0
+    for word in config.SEARCH_WORDS:
+        row[word] = helpers.count_term(text, word)   # how many times this word appears
+        mentions = mentions + row[word]
+    row["mentions"] = mentions
+    row["mentions_per_10k"] = helpers.per_10k(mentions, total_words)
 
-    # Sections that are very short probably were not found correctly. Check those filings by hand.
-    if row["words_strategy"] < 2000 or row["words_risk"] < 1000:
-        print("CHECK BY HAND (section looks too short):", f["file"])
     rows.append(row)
+    print("counted", filing["file"])
 
-pd.DataFrame(rows).to_csv(DATA / "text_counts.csv", index=False)
-print(f"Done: counted terms in {len(rows)} filings")
+table = pd.DataFrame(rows)
+table.to_csv("data/text_counts.csv", index=False)
+
+# Quick look: do these 10-Ks mention the words at all? (Average per company)
+print()
+print(table.groupby("ticker")[["mentions", "mentions_per_10k"]].mean().round(1))
+
