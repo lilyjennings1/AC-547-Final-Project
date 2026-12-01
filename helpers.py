@@ -1,15 +1,16 @@
-"""Small functions used by the numbered scripts. Each one is tested in test_helpers.py."""
-import re
+"""Small helper functions. Each one is tested in test_helpers.py."""
 import time
+import warnings
 
-import pandas as pd
 import requests
-from bs4 import BeautifulSoup
+from bs4 import BeautifulSoup, XMLParsedAsHTMLWarning
 
 import config
 
+warnings.filterwarnings("ignore", category=XMLParsedAsHTMLWarning)  # hides a harmless warning
 
-# ---------- talking to the SEC ----------
+
+# ---------- talking to the SEC (used in step 1) ----------
 def make_session():
     session = requests.Session()
     session.headers["User-Agent"] = config.get_user_agent()
@@ -24,79 +25,41 @@ def sec_get(session, url):
 
 
 def cik_lookup(session):
-    """Look up each company's SEC ID (CIK) from its ticker, using the SEC's own file."""
+    """Find each company's SEC ID number (CIK) from its ticker."""
     data = sec_get(session, "https://www.sec.gov/files/company_tickers.json").json()
     return {item["ticker"]: int(item["cik_str"]) for item in data.values()}
 
 
-# ---------- reading a 10-K ----------
+# ---------- reading a 10-K (used in step 2) ----------
 def html_to_text(html):
     """Turn a 10-K web page into plain text."""
     soup = BeautifulSoup(html, "lxml")
     for tag in soup(["script", "style"]):
         tag.decompose()
-    text = soup.get_text(" ").replace("\xa0", " ")
-    return re.sub(r"\s+", " ", text).strip()
+    return soup.get_text(" ")
 
 
-def get_section(text, start_pattern, end_pattern):
-    """Text from a start heading to the next end heading. If the heading appears several times,
-    keep the longest stretch. That skips the table of contents, where headings sit side by side."""
-    starts = [m.start() for m in re.finditer(start_pattern, text, flags=re.I)]
-    ends = [m.start() for m in re.finditer(end_pattern, text, flags=re.I)]
-    best = ""
-    for s in starts:
-        later = [e for e in ends if e > s]
-        if later and later[0] - s > len(best):
-            best = text[s:later[0]]
-    return best
+def count_words(text):
+    return len(text.split())
 
 
-def split_10k(text):
-    """'strategy' = Item 1 Business + Item 7 MD&A.  'risk' = Item 1A Risk Factors."""
-    business = get_section(text, r"item\s*1\.?\s*business", r"item\s*1a\.?\s*risk\s*factors")
-    mdna = get_section(text, r"item\s*7\.?\s*management", r"item\s*7a\.?\s*quantitative|item\s*8\.?\s*financial")
-    risk = get_section(text, r"item\s*1a\.?\s*risk\s*factors", r"item\s*1b\.?\s*unresolved|item\s*2\.?\s*properties")
-    return {"strategy": business + " " + mdna, "risk": risk}
+def count_term(text, term):
+    """How many times a word appears, ignoring capital letters. 'influencer' also counts 'influencers'."""
+    return text.lower().count(term.lower())
 
 
-def words(text):
-    return len(re.findall(r"\b\w+\b", text))
+def per_10k(count, total_words):
+    """Turn a count into 'per 10,000 words' so long and short 10-Ks can be compared."""
+    if total_words == 0:
+        return 0.0
+    return count / total_words * 10000
 
 
-def rate_per_10k(text, pattern):
-    """How many times the pattern appears per 10,000 words."""
-    n = words(text)
-    if n == 0:
-        return float("nan")
-    return len(re.findall(pattern, text, flags=re.I)) / n * 10000
+# ---------- financial numbers (used in step 4) ----------
+def add_growth(fin):
+    """Revenue growth = this year's revenue divided by last year's, minus 1. Done separately for each company."""
+    fin = fin.sort_values(["ticker", "year"]).copy()
+    last_year = fin.groupby("ticker")["revenue"].shift(1)
+    fin["revenue_growth"] = fin["revenue"] / last_year - 1
+    return fin
 
-
-# ---------- financial numbers ----------
-def annual_values(facts, tags):
-    """Yearly (12-month) values from the SEC's company-facts data for one metric.
-    Tags are tried in order. Quarters and non-10-K values are dropped. If a value was
-    repeated in a later filing, the most recent one is kept."""
-    us_gaap = facts.get("facts", {}).get("us-gaap", {})
-    rows = []
-    for rank, tag in enumerate(tags):
-        for f in us_gaap.get(tag, {}).get("units", {}).get("USD", []):
-            if str(f.get("form", "")).startswith("10-K") and f.get("start"):
-                rows.append({"start": f["start"], "end": f["end"], "val": f["val"], "filed": f["filed"], "rank": rank})
-    if not rows:
-        return pd.DataFrame({"period_end": pd.to_datetime([]), "value": pd.Series([], dtype=float)})
-    df = pd.DataFrame(rows)
-    df["start"], df["end"] = pd.to_datetime(df["start"]), pd.to_datetime(df["end"])
-    days = (df["end"] - df["start"]).dt.days
-    df = df[(days >= 350) & (days <= 380)]
-    df = df.sort_values(["end", "rank", "filed"], ascending=[True, True, False]).drop_duplicates("end")
-    return df.rename(columns={"end": "period_end", "val": "value"})[["period_end", "value"]].reset_index(drop=True)
-
-
-def add_growth(df):
-    """Revenue growth vs. the prior year. Left blank if the previous row is not about one year earlier."""
-    df = df.sort_values(["ticker", "period_end"]).copy()
-    previous_revenue = df.groupby("ticker")["revenue"].shift(1)
-    days_since_previous = (df["period_end"] - df.groupby("ticker")["period_end"].shift(1)).dt.days
-    df["rev_growth"] = (df["revenue"] / previous_revenue - 1).where(days_since_previous.between(340, 390))
-    return df
