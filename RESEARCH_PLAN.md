@@ -47,7 +47,30 @@ The presentation follows one storyline:
 - **Chart:** line chart of **median** likes per post by brand and year
 - **Data:** `output/companies_by_period.csv` (`median_likes`, `median_comments`)
 - **Early finding:** most brands' likes per post decline from 2018 to 2024.
-- **Limitation:** the decline may be platform-wide (e.g., Instagram algorithm changes, the shift to Reels) rather than brand-specific. Find a source for this context. Older posts have also had longer to collect likes.
+- **Limitation:** the decline may be platform-wide (e.g., Instagram algorithm changes, the shift to Reels) rather than brand-specific. Older posts have also had longer to collect likes.
+- **Framing:** say our results are *consistent with* platform-wide trends, not *caused by* them.
+
+#### Sources for Topic 3: Instagram algorithm changes and engagement trends
+
+**Timeline of platform changes**
+
+| When | Change | Source |
+|---|---|---|
+| 2016 | Feed switched from chronological to algorithmic ranking (users had been missing ~70% of posts) | [TechCrunch (2018)](https://techcrunch.com/2018/06/01/how-instagram-feed-works/) |
+| July 2020 | Reels (short video, TikTok competitor) launched | [Search Engine Journal](https://www.searchenginejournal.com/instagram-algorithm-best-practices/264155/) |
+| June 2021 | Instagram explains that Feed, Stories, Explore, and Reels each use different ranking systems | [Instagram, "Shedding More Light on How Instagram Works"](https://about.instagram.com/blog/announcements/shedding-more-light-on-how-instagram-works) |
+| July 2022 | Push toward full-screen video and recommended posts; partly walked back after user backlash, but Instagram said it would keep moving toward video | [TechCrunch (2022)](https://techcrunch.com/2022/07/28/instagram-to-walk-back-full-screen-home-feed-and-temporarily-reduce-recommended-posts/), [NBC News (2022)](https://www.nbcnews.com/tech/tech-news/instagram-rolling-back-changes-kardashians-slammed-app-tiktok-rcna40527) |
+| May 2023 | Updated official explanation: ranking also weighs content format; Reels mostly come from accounts the viewer doesn't follow | [Instagram, "Instagram Ranking Explained"](https://about.instagram.com/blog/announcements/instagram-ranking-explained) |
+
+**Engagement benchmark data**: Rival IQ, *Social Media Industry Benchmark Report* (annual; see the Health & Beauty and Fashion sections)
+- [2022 report (PDF)](https://get.rivaliq.com/hubfs/eBooks/Rival-IQ-2022-Social-Media-Industry-Benchmark-Report.pdf): Instagram engagement fell about 30%; describes social media as increasingly "pay-to-play"
+- [2023 report coverage, Marketing Dive](https://www.marketingdive.com/news/tiktok-engagement-rate-instagram-facebook-2022/643417/): third straight year of Instagram engagement decline
+- [2024 report (PDF)](https://get.rivaliq.com/hubfs/eBooks/2024-Rival-IQ-Social-Media-Industry-Benchmark-Report.pdf) · [2025 report (PDF)](https://get.rivaliq.com/hubfs/eBooks/2025-Social-Media-Industry-Benchmark-Report.pdf)
+
+**How to use these sources**
+- Cite Instagram's own posts for *what changed*; cite Rival IQ for *engagement numbers*.
+- Rival IQ is a commercial vendor, not peer-reviewed. Its sample and methods change by year, and its engagement figures include boosted (paid) posts. Call it "industry benchmark data."
+- Pull exact figures from the PDFs themselves, not from news summaries.
 
 ### Topic 4: Say vs. do
 - **Question:** Do the companies that talk most about influencers in their 10-Ks also post the most on Instagram?
