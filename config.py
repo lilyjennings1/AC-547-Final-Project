@@ -11,7 +11,6 @@ COMPANIES = {
     "ULTA": ("Ulta Beauty", "beauty"),
     "EL":   ("Estee Lauder", "beauty"),
     "COTY": ("Coty", "beauty"),
-    "OLPX": ("Olaplex", "beauty"),
 }
 
 # Download 10-Ks for fiscal years ending in this year or later
