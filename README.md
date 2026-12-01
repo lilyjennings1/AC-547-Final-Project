@@ -1,51 +1,62 @@
-# AC-547-Final-Project
 # Influencer Marketing and Financial Performance in Athletic and Beauty Brands
 
-AC 547 final project (Track A: Analyze). **Question:** do US-listed athletic-apparel and beauty companies that emphasize
-influencer/social-media marketing grow revenue faster, and is any link robust to marketing intensity and timing?
-Design is correlational on a small panel; results are suggestive, not causal.
+AC 547 final project (Track A: Analyze).
 
-## Pipeline (all Python)
+**Question:** Do athletic apparel and beauty companies that talk more about influencers in their 10-Ks grow faster
+or earn higher margins? Companies do not report influencer spending, so we use proxies: how often their 10-Ks
+mention influencer-related words, and advertising expense divided by revenue.
+The sample is small and the design is correlational, so results are suggestive, not proof of cause and effect.
 
-| Step | Command | Reads | Writes |
-|---|---|---|---|
-| 1. Download 10-Ks | `python -m src.fetch_filings` | SEC EDGAR | `data/raw/*.htm`, `data/processed/filings_index.csv` |
-| 2. Text metrics | `python -m src.text_metrics` | raw 10-Ks | `data/processed/text_metrics.csv` |
-| 3. Financials (XBRL) | `python -m src.fetch_financials` | SEC XBRL company facts | `data/processed/financials_raw.csv` |
-| 4. Join + variables | `python -m src.build_panel` | steps 2-3 + `data/manual/ad_expense_verified.csv` | `data/processed/panel.csv` |
-| 5. Analysis | `python -m src.analyze` | panel | `outputs/` (summary, regressions, 3 figures) |
-| Tests | `pytest -q` | synthetic fixtures | |
+## How to run
 
-## Setup
+First time only: `python -m pip install -r requirements.txt`
 
-```bash
-pip install -r requirements.txt
-export SEC_USER_AGENT="AC547 Student Project your.name@example.edu"   # required by SEC; use YOUR contact, do not commit it
-```
+Each person sets their own SEC label before step 1 (use your own name and email):
 
-## Variable definitions (use these exact definitions on slides)
+- Windows PowerShell: `$env:SEC_USER_AGENT="AC547 Student Project your.name@email.com"`
+- Mac: `export SEC_USER_AGENT="AC547 Student Project your.name@email.com"`
 
-- `infl_composite_strat`: mentions of influencer, creator, TikTok, Instagram per 10,000 words in Item 1 (Business) + Item 7 (MD&A).
-- `infl_composite_risk`: same, in Item 1A (Risk Factors). Kept separate: social media in risk factors is a *risk*, not a *strategy*.
-- `ad_intensity` = advertising expense / revenue. `rev_growth` = revenue(t) / revenue(t-1) - 1. `next_rev_growth` = rev_growth in t+1.
-- `fiscal_year`: Compustat-style (year-ends Jan-May map to prior year). Confirm this convention before presenting.
+| Step | Command | What it does |
+|---|---|---|
+| 1 | `python 01_download_10ks.py` | Downloads each company's 10-Ks from the SEC |
+| 2 | `python 02_count_terms.py` | Counts influencer, creator, tiktok, instagram in each 10-K (per 10,000 words) |
+| 3 | `python 03_get_financials.py` | Gets revenue and operating income from Yahoo Finance |
+| by hand | Excel | Fill in advertising expense (see below) |
+| 4 | `python 04_build_table.py` | Joins everything and makes growth, margin, advertising ratio |
+| 5 | `python 05_make_charts.py` | Summary statistics and 6 charts in the `output` folder |
+| Test | `python -m pytest -q` | Checks the helper functions against hand-worked answers |
 
-## Verification checklist (what "correct" means here)
+Use `python3` instead of `python` on a Mac if needed. Use `python -m pip` for installs.
 
-- [ ] `pytest -q` passes (hand-computed expected values for rates, growth, intensity, OLS).
-- [ ] Revenue for 3+ firm-years matches the published 10-K income statement to the dollar.
-- [ ] Every firm-year with `ad_source = xbrl` spot-checked; every `missing` filled from the notes in `data/manual/ad_expense_verified.csv`.
-- [ ] Text counts for 2 filings reproduced by Ctrl-F in the actual 10-K; `section_flag == 1` filings checked by hand.
-- [ ] Regression coefficients for M1 reproduced in Excel (`LINEST`) from `panel.csv`.
-- [ ] Output of `build_panel` join status reviewed: no unexpected `left_only` / `right_only` rows.
+## Advertising expense (by hand)
 
-## Known limitations (state these in the presentation)
+Yahoo Finance does not have it, so we read it from each 10-K (usually in the notes, under "Advertising" or "Advertising and marketing").
 
-Small N (about 9 firms, fewer for Olaplex, which listed recently); mixed industries; word counts proxy *disclosure emphasis*, not spend;
-reverse causality (fast growers may talk about marketing more); inconsistent definitions of advertising/marketing (e.g. Nike's demand creation expense);
-fiscal-year-end mismatch; section extraction by regex can fail on unusual 10-K formatting (flagged, not silently fixed).
+1. After step 3, open `data/ad_expense_to_fill.csv` in Excel.
+2. For each company and year, type the advertising expense **in millions of dollars** (numbers only, no `$` or commas) in `ad_expense_millions`. Write where you found it in `where_found`.
+3. Save the file as `data/ad_expense.csv`, then run step 4.
+4. Note that Nike calls it "demand creation expense." Say which line you used.
 
-## Status of this scaffold
+## Variables
 
-Unit tests pass on synthetic data. The EDGAR steps (1, 3) were **not** run against live SEC data when this was written; expect to debug
-tag coverage and section extraction on the real filings first.
+- `mentions_per_10k`: influencer-related words per 10,000 words in the whole 10-K
+- `revenue_growth`: this year's revenue ÷ last year's revenue − 1
+- `op_margin`: operating income ÷ revenue
+- `ad_intensity`: advertising expense ÷ revenue
+- `year`: the calendar year the fiscal year ends in (companies' fiscal years end in different months)
+
+## Checking our work
+
+- [ ] `python -m pytest -q` passes
+- [ ] Revenue for 3 company-years matches the 10-K income statement
+- [ ] Open 2 filings and use Ctrl+F: the counts match what the script found
+- [ ] Look at the matches for "creator" in one filing to see if they are really about influencers or creators
+- [ ] Advertising numbers entered by hand are double-checked by a second person
+- [ ] Step 4 printed no "CHECK THESE" lines
+
+## Limitations
+
+Small sample (about 27 company-years with growth, since Yahoo goes back about 4 years). Counting words shows how much a
+company talks about influencers, not how much it spends. Fast-growing companies may talk about marketing more.
+Companies define advertising differently. Fiscal years end in different months. We count the whole 10-K, so mentions
+inside Risk Factors are included. We did not use valuation multiples.
