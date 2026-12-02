@@ -13,7 +13,7 @@ import helpers
 
 os.makedirs("charts", exist_ok=True)
 table = pd.read_csv("data/analysis_table.csv")
-table = table[table["year"] <= config.LAST_FULL_YEAR]      # 2026 is only Jan-Sep, so leave it out
+table = table[table["coverage"] == "complete"]      # only fiscal years fully covered by the Instagram pull
 
 # ---------- Look and feel (change colors and sizes here) ----------
 GREY = "#5b6573"
@@ -21,8 +21,8 @@ COLORS = {"NKE": "#1f3a5f", "LULU": "#e08a1e", "UAA": "#3d8f8f",
           "DECK": "#7a5ea8", "ULTA": "#c2455b", "EL": "#8c6a3f"}
 NAMES = {t: name for t, name, _ in config.COMPANIES.values()}
 ORDER = [t for t, _, _ in config.COMPANIES.values()]
-SOURCE = ("Source: Instagram posts (Meta API); company financial statements. "
-          "Older years may undercount posts that were later deleted or archived.")
+SOURCE = ("Source: Instagram posts (Meta API); company financial statements. Years are company fiscal years "
+          "(labelled by the calendar year each mostly falls in). Older years may undercount deleted/archived posts.")
 plt.rcParams.update({
     "font.size": 16, "axes.titlesize": 22, "axes.titleweight": "bold", "axes.labelsize": 16,
     "axes.spines.top": False, "axes.spines.right": False, "figure.figsize": (12, 6.75),
@@ -62,8 +62,8 @@ for ticker in ORDER:
         ax.plot(posts.index, posts[ticker], marker="o", linewidth=3, markersize=8,
                 color=COLORS[ticker], label=NAMES[ticker])
 ax.set_xticks(posts.index)
-ax.set_xlabel("Year")
-ax.set_ylabel("Instagram posts per year")
+ax.set_xlabel("Fiscal year")
+ax.set_ylabel("Instagram posts per fiscal year")
 ax.set_title("How often each brand posts on Instagram")
 ax.legend(frameon=False, ncol=2)
 save(fig, "chart1_posts_per_year.png")
@@ -74,8 +74,8 @@ fig, ax = plt.subplots()
 ax.bar(by_year.index, by_year["feed_posts"], color="#1f3a5f", label="Feed posts (photos, carousels, videos)")
 ax.bar(by_year.index, by_year["reels_posts"], bottom=by_year["feed_posts"], color="#c2455b", label="Reels")
 ax.set_xticks(by_year.index)
-ax.set_xlabel("Year")
-ax.set_ylabel("Posts per year, all brands together")
+ax.set_xlabel("Fiscal year")
+ax.set_ylabel("Posts per fiscal year, all brands together")
 ax.set_title("What kind of posts brands make")
 ax.legend(frameon=False)
 save(fig, "chart2_feed_vs_reels.png")
@@ -91,7 +91,7 @@ for ax, ticker in zip(axes.flat, ORDER):
     for column, label, color, width in lines:
         ax.plot(d["year"], d[column], color=color, linewidth=width, label=label)
     ax.set_title(NAMES[ticker], fontsize=18)
-    ax.set_xticks(range(config.FIRST_YEAR, config.LAST_FULL_YEAR + 1, 2))
+    ax.set_xticks(range(int(table["year"].min()), int(table["year"].max()) + 1, 2))
     ax.tick_params(labelsize=12)
 for ax in axes[:, 0]:
     ax.set_ylabel("% of own average", fontsize=13)

@@ -59,3 +59,41 @@ def test_percent_of_own_average():
     assert out.iloc[3] == pytest.approx(30 / 20 * 100)     # B's average is 20
 
 
+
+
+def test_clean_ticker():
+    assert helpers.clean_ticker(" nke ") == "NKE"
+    assert helpers.clean_ticker("DECK (brand)") == "DECK"
+
+
+def test_fiscal_periods_normal_years_and_a_fiscal_year_change():
+    fin = pd.DataFrame({
+        "ticker": ["N", "N", "U", "U"],
+        "fiscal_year_end": ["2024-05-31", "2025-05-31",     # N: May year-end every year
+                            "2021-12-31", "2023-03-31"],    # U: switched from December to March
+    })
+    p = helpers.fiscal_periods(fin).set_index(["ticker", "fy_end"])
+    assert p.loc[("N", pd.Timestamp("2025-05-31")), "fy_start"] == pd.Timestamp("2024-06-01")
+    assert p.loc[("N", pd.Timestamp("2024-05-31")), "fy_start"] == pd.Timestamp("2023-06-01")   # first year: 1 year back
+    # After the change, the year is Apr 2022 - Mar 2023 (12 months), NOT Jan 2022 - Mar 2023
+    assert p.loc[("U", pd.Timestamp("2023-03-31")), "fy_start"] == pd.Timestamp("2022-04-01")
+    assert p.loc[("N", pd.Timestamp("2025-05-31")), "year"] == 2024     # same label rule as fiscal_year_label
+
+
+def test_posts_per_fiscal_year_by_hand():
+    fin = pd.DataFrame({"ticker": ["N", "N"], "fiscal_year_end": ["2024-05-31", "2025-05-31"]})
+    periods = helpers.fiscal_periods(fin)
+    posts = pd.DataFrame({
+        "company": ["n"] * 4, "ticker": ["N"] * 4, "post_id": [1, 2, 3, 4],
+        "timestamp_utc": ["2024-05-31 20:00:00",   # last day of FY ending 2024-05-31
+                          "2024-06-01 09:00:00",   # first day of FY ending 2025-05-31
+                          "2025-05-31 12:00:00",   # last day of FY ending 2025-05-31
+                          "2025-06-01 12:00:00"],  # after the last fiscal year in the file
+        "product_type": ["FEED", "REELS", "FEED", "FEED"],
+    })
+    counts, outside = helpers.posts_per_fiscal_year(posts, periods)
+    counts = counts.set_index("fy_end")
+    assert counts.loc[pd.Timestamp("2024-05-31"), "posts"] == 1
+    assert counts.loc[pd.Timestamp("2025-05-31"), "posts"] == 2
+    assert counts.loc[pd.Timestamp("2025-05-31"), "reels_posts"] == 1
+    assert list(outside["post_id"]) == [4]

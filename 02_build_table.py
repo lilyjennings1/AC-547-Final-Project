@@ -1,7 +1,8 @@
 """Step 2: join the post counts with the financials and make the ratios.
 Run:  python 02_build_table.py
-Reads: data/posts_per_year.csv and data/financials.csv     Makes: data/analysis_table.csv
-(If data/financials.csv does not exist yet, it still makes a table with just the posts.)
+Reads: data/posts_per_year.csv and the financials file (config.FINANCIALS_FILE)     Makes: data/analysis_table.csv
+Posts and financials are matched on ticker + fiscal_year_end, so both cover exactly the same dates.
+(If the financials file does not exist yet, it still makes a table with just the posts.)
 """
 import os
 
@@ -16,13 +17,18 @@ money_columns = ["ad_expense", "revenue", "net_income"]
 if os.path.exists(config.FINANCIALS_FILE):
     fin = pd.read_csv(config.FINANCIALS_FILE)
 
+    # Our teammate's file names money columns like 'revenue_m' (millions); use the plain names
+    fin = fin.rename(columns={c + "_m": c for c in money_columns})
+
     # The file must have these columns
-    missing = [c for c in ["ticker", "year"] + money_columns if c not in fin.columns]
+    missing = [c for c in ["ticker", "fiscal_year_end"] + money_columns if c not in fin.columns]
     if missing:
         raise SystemExit(f"{config.FINANCIALS_FILE} is missing these columns: {missing}. See the README.")
 
     # Clean up: tidy tickers, turn text like '$1,234' into numbers
-    fin["ticker"] = fin["ticker"].astype(str).str.strip().str.upper()
+    fin["ticker"] = fin["ticker"].map(helpers.clean_ticker)                 # 'DECK (brand)' -> 'DECK'
+    fin["fiscal_year_end"] = pd.to_datetime(fin["fiscal_year_end"]).dt.strftime("%Y-%m-%d")
+    fin["year"] = fin["fiscal_year_end"].map(helpers.fiscal_year_label)    # same label as the posts
     for column in money_columns:
         fin[column] = helpers.to_number(fin[column])
 
@@ -42,13 +48,15 @@ if os.path.exists(config.FINANCIALS_FILE):
         print("CHECK THESE ROWS: numbers look too big or too small. Mixed units (millions vs thousands)?")
         print(odd[["ticker", "year", "ad_expense", "revenue", "net_income"]])
 
-    fin = fin[["ticker", "year", "ad_expense", "revenue", "net_income", "revenue_growth", "ad_intensity", "net_margin"]]
+    fin = fin[["ticker", "fiscal_year_end", "ad_expense", "revenue", "net_income", "revenue_growth", "ad_intensity", "net_margin"]]
 else:
     print(f"No {config.FINANCIALS_FILE} yet. Making a table with just the posts.")
-    fin = pd.DataFrame(columns=["ticker", "year"] + money_columns + ["revenue_growth", "ad_intensity", "net_margin"])
+    fin = pd.DataFrame(columns=["ticker", "fiscal_year_end"] + money_columns + ["revenue_growth", "ad_intensity", "net_margin"])
+    if "fiscal_year_end" not in posts.columns:
+        posts["fiscal_year_end"] = None
 
-# Join: match each company-year of posts with the financials for the same company and year
-table = posts.merge(fin, on=["ticker", "year"], how="left")
+# Join: match each company's fiscal year of posts with the financials for the SAME fiscal year-end date
+table = posts.merge(fin, on=["ticker", "fiscal_year_end"], how="left")
 
 # Add the company name and industry
 table["name"] = table["company"].map(lambda c: config.COMPANIES[c][1])
@@ -57,8 +65,8 @@ table["industry"] = table["company"].map(lambda c: config.COMPANIES[c][2])
 table = table[(table["year"] >= config.FIRST_YEAR)]
 table.to_csv("data/analysis_table.csv", index=False)
 
-full = table[table["year"] <= config.LAST_FULL_YEAR]
+full = table[table["coverage"] == "complete"]
 print()
-print(f"Done: {len(table)} company-years ({len(full)} full years, 2026 is partial)")
+print(f"Done: {len(table)} company-years ({len(full)} complete fiscal years; partial ones are left out of charts)")
 print("Full years that have each number:")
 print(full.groupby("name")[["posts", "revenue", "ad_expense", "net_income"]].count())
